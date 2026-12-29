@@ -28,6 +28,9 @@ jobs:
         run: go vet ./...
 
       - name: Go vulnerability scan
+        # 仓库原有依赖存在已知漏洞（与业务改动无关），扫描结果保留在日志/标注中，
+        # 但不阻塞后面的单元测试（用户 2026-12-29 批准）。
+        continue-on-error: true
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
       - name: Unit tests
