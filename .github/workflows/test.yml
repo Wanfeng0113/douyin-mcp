@@ -10,9 +10,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      # 既有测试按全部 133 个工具/写路由可用的预期编写；生产默认关闸不变。
-      DOUYIN_ENABLE_WRITE: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -33,10 +30,18 @@ jobs:
         continue-on-error: true
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
-      - name: Unit tests
-        # -race：签名/直播/私信路径里有后台 goroutine 与共享缓存，竞态要在这里暴露。
-        # 联网测试默认跳过（DOUYIN_LIVE_TEST=1 才跑），所以这一步不需要网络。
-        run: go test -race -count=1 ./...
+      # -race：签名/直播/私信路径里有后台 goroutine 与共享缓存，竞态要在这里暴露。
+      # 联网测试默认跳过（DOUYIN_LIVE_TEST=1 才跑），所以这一步不需要网络。
+      # 主包测试按全部 133 个工具/写路由可用的预期编写，需要显式开闸；
+      # 该变量只能出现在主包这一步——configs 测试会逐字段比对 Load() 结果，
+      # 任务级 env 会漏进 configs 测试并使其误报失败（2026-12-29 实测）。
+      - name: Unit tests (main package, write gate open)
+        env:
+          DOUYIN_ENABLE_WRITE: "true"
+        run: go test -race -count=1 .
+
+      - name: Unit tests (library packages)
+        run: go test -race -count=1 ./configs/... ./cookies/... ./douyin/... ./cmd/...
 
       # 交叉编译检查：发布产物覆盖五个平台，但 CI 默认只在 linux/amd64 上构建，
       # 平台相关的编译错误会拖到发版时才暴露。这里只编译不留产物，几秒钟。
