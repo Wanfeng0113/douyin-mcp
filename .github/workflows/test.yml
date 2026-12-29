@@ -10,6 +10,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # 既有测试按全部 133 个工具/写路由可用的预期编写；生产默认关闸不变。
+      DOUYIN_ENABLE_WRITE: "true"
     steps:
       - uses: actions/checkout@v7
 

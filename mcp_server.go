@@ -8,6 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sirupsen/logrus"
+	"github.com/yunsur/douyin-mcp/configs"
 	"github.com/yunsur/douyin-mcp/douyin"
 )
 
@@ -362,9 +363,22 @@ func withPanicRecovery[T any](
 	}
 }
 
+// listenerControlTools only toggle local listeners and never send content to
+// Douyin, so they stay registered while the write gate is closed.
+var listenerControlTools = map[string]bool{
+	"start_im_listen":   true,
+	"stop_im_listen":    true,
+	"start_live_listen": true,
+	"stop_live_listen":  true,
+}
+
 // addTool registers a tool whose handler returns an internal result.
 func addTool[T any](server *mcp.Server, name, description string, readOnly bool, appServer *AppServer,
 	fn func(ctx context.Context, args T) (*MCPToolResult, error)) {
+	if !readOnly && !listenerControlTools[name] && !configs.EnvBool("DOUYIN_ENABLE_WRITE", false) {
+		logrus.Infof("写工具 %s 未注册（DOUYIN_ENABLE_WRITE 未开启）", name)
+		return
+	}
 	annotations := &mcp.ToolAnnotations{Title: name}
 	if readOnly {
 		annotations.ReadOnlyHint = true

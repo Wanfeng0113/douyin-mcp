@@ -26,6 +26,8 @@ type Config struct {
 	Port      string
 	AuthToken string
 	Headless  bool
+	// EnableWrite gates every state-changing tool/route (DOUYIN_ENABLE_WRITE).
+	EnableWrite bool
 }
 
 func firstEnv(keys ...string) string {
@@ -58,6 +60,7 @@ func Load() *Config {
 		Port:          port,
 		AuthToken:     firstEnv("AUTH_TOKEN", "DOUYIN_AUTH_TOKEN"),
 		Headless:      firstEnv("DOUYIN_HEADLESS") != "0",
+		EnableWrite:   EnvBool("DOUYIN_ENABLE_WRITE", false),
 	}
 }
 

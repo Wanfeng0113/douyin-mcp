@@ -40,6 +40,7 @@ func setupRoutes(appServer *AppServer) *gin.Engine {
 	protected.Any("/mcp/*path", gin.WrapH(mcpHTTPHandler))
 
 	api := protected.Group("/api/v1")
+	api.Use(writeGateMiddleware())
 	{
 		// Session / login
 		api.GET("/login/status", appServer.checkLoginStatusHandler)
