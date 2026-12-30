@@ -174,11 +174,23 @@ func (s *DouyinService) CreateLoginQRCode(ctx context.Context) (map[string]any, 
 	return s.Client().CreateLoginQRCode(ctx)
 }
 
-// CheckLoginQRCode polls the QR login status.
+// CheckLoginQRCode polls the QR login status. When the poll reports
+// "confirmed" it also completes the login by following the redirect
+// chain, which is what plants the real web session cookies; without
+// that step only a partial (passport-only) session is persisted.
 func (s *DouyinService) CheckLoginQRCode(ctx context.Context, token string) (map[string]any, error) {
-	res, err := s.Client().CheckQRCodeStatus(ctx, token)
+	client := s.Client()
+	res, err := client.CheckQRCodeStatus(ctx, token)
 	if err != nil {
 		return nil, err
+	}
+	if data, ok := res["data"].(map[string]any); ok {
+		if status, _ := data["status"].(string); status == "confirmed" {
+			redirectURL, _ := data["redirect_url"].(string)
+			if err := client.CompleteQRLogin(ctx, redirectURL); err != nil {
+				return nil, err
+			}
+		}
 	}
 	_ = s.persistCookies()
 	return res, nil

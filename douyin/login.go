@@ -1325,6 +1325,16 @@ func (c *Client) LoginByQRCode(ctx context.Context, timeoutSec int, onQRCode fun
 	return nil, fmt.Errorf("扫码登录超时")
 }
 
+// CompleteQRLogin finishes a QR login after check_qrconnect reports
+// "confirmed": it follows the login redirect chain so the final web
+// session cookies are harvested into the client. The step-by-step QR
+// endpoints (get_qrcode / check_qrconnect) never do this on their own,
+// so callers driving them directly must call CompleteQRLogin or the
+// session stays partial (uid resolves, but web APIs report 未登录).
+func (c *Client) CompleteQRLogin(ctx context.Context, redirectURL string) error {
+	return c.followLoginRedirect(ctx, redirectURL)
+}
+
 // followLoginRedirect follows the login redirect chain, harvesting Set-Cookie
 // and ticket-guard server data from every hop.
 func (c *Client) followLoginRedirect(ctx context.Context, redirectURL string) error {
